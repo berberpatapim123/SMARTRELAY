@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>⚡ Smart Relay Futuristic Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap');
+
+body {
+  font-family: 'Montserrat', sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(135deg,#4e73df,#1cc88a);
+  color: #fff;
+  padding-bottom: 50px;
+}
+
+h1 {
+  margin: 20px 0 10px;
+  font-size: 2.2rem;
+  text-shadow: 2px 2px 10px rgba(0,0,0,0.4);
+}
+
+#clock {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+  text-shadow: 1px 1px 5px rgba(0,0,0,0.4);
+}
+
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1000px;
+  gap: 20px;
+}
+
+.card {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  width: 220px;
+  padding: 25px 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  text-align: center;
+  transition: transform 0.3s, box-shadow 0.3s;
+  cursor: pointer;
+}
+
+.card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 14px 35px rgba(0,0,0,0.4);
+}
+
+h2 {
+  margin-bottom: 10px;
+  font-size: 1.4rem;
+}
+
+.status {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 15px;
+  letter-spacing: 1px;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+/* LED glow animation */
+button::after {
+  content:'';
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:0;
+  height:0;
+  border-radius:50%;
+  transform: translate(-50%, -50%);
+  opacity:0;
+  transition: all 0.4s;
+}
+
+button.on::after {
+  width:140%;
+  height:140%;
+  opacity:0.3;
+  animation: pulse 1.2s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { transform: translate(-50%,-50%) scale(1); opacity:0.3; }
+  50% { transform: translate(-50%,-50%) scale(1.2); opacity:0.5; }
+}
+
+.on {
+  background: #1cc88a;
+  box-shadow: 0 0 15px #1cc88a, 0 0 30px #1cc88a50;
+}
+
+.off {
+  background: #e74a3b;
+  box-shadow: 0 0 15px #e74a3b, 0 0 30px #e74a3b50;
+}
+
+#allOn, #allOff {
+  margin-top: 20px;
+  padding: 15px;
+  width: 280px;
+  border-radius: 30px;
+  font-size: 18px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+#allOn {
+  background: #1cc88a;
+}
+
+#allOn:hover { background: #17a673; transform: scale(1.05); }
+
+#allOff {
+  background: #e74a3b;
+}
+
+#allOff:hover { background: #c0392b; transform: scale(1.05); }
+
+@media(max-width:700px){
+  .card { width: 90%; }
+}
+</style>
+</head>
+<body>
+
+<h1>⚡ Smart Relay Futuristic</h1>
+<div id="clock">Loading...</div>
+
+<div class="container">
+  <div class="card">
+    <h2>Relay 1</h2>
+    <div class="status" id="status1">Loading...</div>
+    <button id="btn1">Toggle</button>
+  </div>
+  <div class="card">
+    <h2>Relay 2</h2>
+    <div class="status" id="status2">Loading...</div>
+    <button id="btn2">Toggle</button>
+  </div>
+  <div class="card">
+    <h2>Relay 3</h2>
+    <div class="status" id="status3">Loading...</div>
+    <button id="btn3">Toggle</button>
+  </div>
+  <div class="card">
+    <h2>Relay 4</h2>
+    <div class="status" id="status4">Loading...</div>
+    <button id="btn4">Toggle</button>
+  </div>
+</div>
+
+<button id="allOn">Turn All ON</button>
+<button id="allOff">Turn All OFF</button>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+
+<script>
+// 🔥 Firebase Config
+const firebaseConfig = {
+  apiKey: "AIzaSyCNy34WLYTBORfYxvKjIw9ua1gOEJcLaCk",
+  authDomain: "rumahhhh-d7128.firebaseapp.com",
+  databaseURL: "https://rumahhhh-d7128-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "rumahhhh-d7128",
+  storageBucket: "rumahhhh-d7128.firebasestorage.app",
+  messagingSenderId: "767050466485",
+  appId: "1:767050466485:web:195c000dd3152a7dcfaafc"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const relays = [
+  {id:1,path:"relay1"},
+  {id:2,path:"relay2"},
+  {id:3,path:"relay3"},
+  {id:4,path:"relay4"}
+];
+
+// 🔥 Jam & Tanggal realtime
+function updateClock(){
+  const now = new Date();
+  const options = { weekday:'short', year:'numeric', month:'short', day:'numeric' };
+  const time = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  const date = now.toLocaleDateString([], options);
+  document.getElementById('clock').innerText = `${date} | ${time}`;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// 🔥 Relay logic
+relays.forEach(relay=>{
+  const statusEl = document.getElementById("status"+relay.id);
+  const btn = document.getElementById("btn"+relay.id);
+  const ref = db.ref("/"+relay.path);
+
+  ref.on("value",
+    snap=>{
+      let state = snap.val();
+      if(state===null){ state=false; ref.set(false); }
+      statusEl.innerText = state ? "ON" : "OFF";
+      btn.className = state ? "on" : "off";
+    },
+    error=>{
+      statusEl.innerText = "ERROR";
+      console.error(error);
+    }
+  );
+
+  btn.onclick=()=> ref.transaction(current=>!current);
+});
+
+// 🔥 ALL ON / ALL OFF
+document.getElementById("allOn").onclick=()=> relays.forEach(r=> db.ref("/"+r.path).set(true));
+document.getElementById("allOff").onclick=()=> relays.forEach(r=> db.ref("/"+r.path).set(false));
+
+</script>
+
+</body>
+</html>
